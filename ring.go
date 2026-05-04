@@ -26,3 +26,20 @@ func hashKey(key string) uint64 {
 	return binary.BigEndian.Uint64(sum[:8])
 }
 
+// Ring is a consistent hashing ring. It is safe for concurrent use.
+type Ring struct {
+	mu       sync.RWMutex
+	replicas int
+	nodes    map[string]struct{}
+	ring     []vnode
+}
+
+// NewRing returns an empty ring with the given number of virtual nodes per
+// physical node.
+func NewRing(replicas int) *Ring {
+	return &Ring{
+		replicas: replicas,
+		nodes:    make(map[string]struct{}),
+	}
+}
+
