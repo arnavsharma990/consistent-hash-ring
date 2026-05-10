@@ -59,3 +59,22 @@ func (r *Ring) AddNode(node string) {
 	})
 }
 
+// RemoveNode deletes a physical node and all of its virtual nodes.
+func (r *Ring) RemoveNode(node string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if _, ok := r.nodes[node]; !ok {
+		return
+	}
+	delete(r.nodes, node)
+
+	filtered := r.ring[:0]
+	for _, v := range r.ring {
+		if v.node != node {
+			filtered = append(filtered, v)
+		}
+	}
+	r.ring = filtered
+}
+
