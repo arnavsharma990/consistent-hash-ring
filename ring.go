@@ -82,3 +82,19 @@ func (r *Ring) RemoveNode(node string) {
 	})
 }
 
+// Get returns the node responsible for key. The second result is false when
+// the ring is empty.
+func (r *Ring) Get(key string) (string, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	h := hashKey(key)
+	idx := sort.Search(len(r.ring), func(i int) bool {
+		return r.ring[i].hash >= h
+	})
+	if idx == len(r.ring) {
+		idx = 0
+	}
+	return r.ring[idx].node, true
+}
+
