@@ -43,3 +43,19 @@ func NewRing(replicas int) *Ring {
 	}
 }
 
+// AddNode inserts a physical node, creating replicas virtual nodes for it.
+func (r *Ring) AddNode(node string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	r.nodes[node] = struct{}{}
+
+	for i := 0; i < r.replicas; i++ {
+		key := fmt.Sprintf("%s#%d", node, i)
+		r.ring = append(r.ring, vnode{hash: hashKey(key), node: node})
+	}
+	sort.Slice(r.ring, func(i, j int) bool {
+		return r.ring[i].hash < r.ring[j].hash
+	})
+}
+
