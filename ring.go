@@ -76,5 +76,9 @@ func (r *Ring) RemoveNode(node string) {
 		}
 	}
 	r.ring = filtered
+
+	sort.Slice(r.ring, func(i, j int) bool {
+		return r.ring[i].hash < r.ring[j].hash
+	})
 }
 
