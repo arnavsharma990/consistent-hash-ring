@@ -95,6 +95,10 @@ func (r *Ring) Get(key string) (string, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
+	if len(r.ring) == 0 {
+		return "", false
+	}
+
 	h := hashKey(key)
 	idx := sort.Search(len(r.hashes), func(i int) bool {
 		return r.hashes[i] >= h
