@@ -32,6 +32,7 @@ type Ring struct {
 	replicas int
 	nodes    map[string]struct{}
 	ring     []vnode
+	hashes   []uint64
 }
 
 // NewRing returns an empty ring with the given number of virtual nodes per
@@ -54,9 +55,7 @@ func (r *Ring) AddNode(node string) {
 		key := fmt.Sprintf("%s#%d", node, i)
 		r.ring = append(r.ring, vnode{hash: hashKey(key), node: node})
 	}
-	sort.Slice(r.ring, func(i, j int) bool {
-		return r.ring[i].hash < r.ring[j].hash
-	})
+	r.rebuild()
 }
 
 // RemoveNode deletes a physical node and all of its virtual nodes.
@@ -76,10 +75,18 @@ func (r *Ring) RemoveNode(node string) {
 		}
 	}
 	r.ring = filtered
+	r.rebuild()
+}
 
+// rebuild sorts the ring and refreshes the cached hashes.
+func (r *Ring) rebuild() {
 	sort.Slice(r.ring, func(i, j int) bool {
 		return r.ring[i].hash < r.ring[j].hash
 	})
+	r.hashes = r.hashes[:0]
+	for _, v := range r.ring {
+		r.hashes = append(r.hashes, v.hash)
+	}
 }
 
 // Get returns the node responsible for key. The second result is false when
@@ -89,10 +96,10 @@ func (r *Ring) Get(key string) (string, bool) {
 	defer r.mu.RUnlock()
 
 	h := hashKey(key)
-	idx := sort.Search(len(r.ring), func(i int) bool {
-		return r.ring[i].hash >= h
+	idx := sort.Search(len(r.hashes), func(i int) bool {
+		return r.hashes[i] >= h
 	})
-	if idx == len(r.ring) {
+	if idx == len(r.hashes) {
 		idx = 0
 	}
 	return r.ring[idx].node, true
