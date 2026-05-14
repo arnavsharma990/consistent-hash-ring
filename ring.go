@@ -109,3 +109,31 @@ func (r *Ring) Get(key string) (string, bool) {
 	return r.ring[idx].node, true
 }
 
+// GetN returns up to n distinct nodes responsible for key, walking the ring
+// clockwise.
+func (r *Ring) GetN(key string, n int) []string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	if len(r.ring) == 0 {
+		return nil
+	}
+
+	h := hashKey(key)
+	idx := sort.Search(len(r.hashes), func(i int) bool {
+		return r.hashes[i] >= h
+	})
+
+	seen := make(map[string]struct{}, n)
+	out := make([]string, 0, n)
+	for i := 0; i < len(r.ring) && len(out) < n; i++ {
+		v := r.ring[(idx+i)%len(r.ring)]
+		if _, ok := seen[v.node]; ok {
+			continue
+		}
+		seen[v.node] = struct{}{}
+		out = append(out, v.node)
+	}
+	return out
+}
+
