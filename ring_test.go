@@ -38,3 +38,18 @@ func TestGetStable(t *testing.T) {
 	}
 }
 
+func TestGetNWrapAround(t *testing.T) {
+	r := NewRing(20)
+	for _, node := range []string{"a", "b", "c"} {
+		r.AddNode(node)
+	}
+
+	got := r.GetN("key", 2)
+	if len(got) != 2 || got[0] == got[1] {
+		t.Fatalf("GetN(key, 2) = %v, want two distinct nodes", got)
+	}
+	if all := r.GetN("key", 5); len(all) != 3 {
+		t.Fatalf("GetN(key, 5) = %v, want all 3 nodes", all)
+	}
+}
+
