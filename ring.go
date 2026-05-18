@@ -137,3 +137,23 @@ func (r *Ring) GetN(key string, n int) []string {
 	return out
 }
 
+// Nodes returns the physical nodes currently on the ring, sorted.
+func (r *Ring) Nodes() []string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	out := make([]string, 0, len(r.nodes))
+	for node := range r.nodes {
+		out = append(out, node)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// Len reports the number of physical nodes on the ring.
+func (r *Ring) Len() int {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return len(r.nodes)
+}
+
