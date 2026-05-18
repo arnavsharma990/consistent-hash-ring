@@ -53,3 +53,19 @@ func TestGetNWrapAround(t *testing.T) {
 	}
 }
 
+func TestNodesAfterChurn(t *testing.T) {
+	r := NewRing(5)
+	r.AddNode("c")
+	r.AddNode("a")
+	r.AddNode("b")
+	r.RemoveNode("a")
+
+	got := r.Nodes()
+	if len(got) != 2 || got[0] != "b" || got[1] != "c" {
+		t.Fatalf("Nodes() = %v, want [b c]", got)
+	}
+	if r.Len() != 2 {
+		t.Fatalf("Len() = %d, want 2", r.Len())
+	}
+}
+
