@@ -102,3 +102,20 @@ func TestNewRingDefaultsReplicas(t *testing.T) {
 	}
 }
 
+func TestRemoveNode(t *testing.T) {
+	r := NewRing(4)
+	r.AddNode("a")
+	r.AddNode("b")
+	r.RemoveNode("a")
+
+	if got := len(r.ring); got != 4 {
+		t.Fatalf("vnodes = %d, want 4", got)
+	}
+	for _, v := range r.ring {
+		if v.node != "b" {
+			t.Fatalf("unexpected node %q on ring", v.node)
+		}
+	}
+	r.RemoveNode("missing") // no-op
+}
+
