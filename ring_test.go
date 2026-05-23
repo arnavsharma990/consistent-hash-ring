@@ -92,3 +92,13 @@ func TestConcurrentAccess(t *testing.T) {
 	}
 }
 
+func TestNewRingDefaultsReplicas(t *testing.T) {
+	for _, replicas := range []int{0, -3} {
+		r := NewRing(replicas)
+		if r.replicas != DefaultReplicas {
+			t.Fatalf("NewRing(%d).replicas = %d, want %d",
+				replicas, r.replicas, DefaultReplicas)
+		}
+	}
+}
+
