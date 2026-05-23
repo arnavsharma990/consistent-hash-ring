@@ -38,6 +38,9 @@ type Ring struct {
 // NewRing returns an empty ring with the given number of virtual nodes per
 // physical node.
 func NewRing(replicas int) *Ring {
+	if replicas <= 0 {
+		replicas = DefaultReplicas
+	}
 	return &Ring{
 		replicas: replicas,
 		nodes:    make(map[string]struct{}),
