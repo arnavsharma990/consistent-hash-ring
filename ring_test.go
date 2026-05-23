@@ -1,6 +1,7 @@
 package ring
 
 import (
+	"sync"
 	"testing"
 )
 
@@ -66,6 +67,28 @@ func TestNodesAfterChurn(t *testing.T) {
 	}
 	if r.Len() != 2 {
 		t.Fatalf("Len() = %d, want 2", r.Len())
+	}
+}
+
+func TestConcurrentAccess(t *testing.T) {
+	r := NewRing(10)
+
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			node := string(rune('a' + i))
+			r.AddNode(node)
+			r.Get("key")
+			r.GetN("key", 2)
+			r.RemoveNode(node)
+		}(i)
+	}
+	wg.Wait()
+
+	if r.Len() != 0 {
+		t.Fatalf("Len() = %d after churn, want 0", r.Len())
 	}
 }
 
