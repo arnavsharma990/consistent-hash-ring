@@ -8,6 +8,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"sort"
+	"strings"
 	"sync"
 )
 
@@ -160,3 +161,15 @@ func (r *Ring) Len() int {
 	return len(r.nodes)
 }
 
+// String renders the ring as a sorted list of virtual node hashes.
+func (r *Ring) String() string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	parts := make([]string, len(r.ring))
+	for i, v := range r.ring {
+		parts[i] = fmt.Sprintf("%s@%d", v.node, v.hash)
+	}
+	return fmt.Sprintf("Ring(nodes=%d, vnodes=%d, [%s])",
+		len(r.nodes), len(r.ring), strings.Join(parts, ", "))
+}
