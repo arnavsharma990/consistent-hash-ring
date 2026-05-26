@@ -53,6 +53,9 @@ func (r *Ring) AddNode(node string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
+	if _, ok := r.nodes[node]; ok {
+		return
+	}
 	r.nodes[node] = struct{}{}
 
 	for i := 0; i < r.replicas; i++ {
