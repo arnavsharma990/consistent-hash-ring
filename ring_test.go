@@ -1,6 +1,7 @@
 package ring
 
 import (
+	"strings"
 	"sync"
 	"testing"
 )
@@ -117,5 +118,15 @@ func TestRemoveNode(t *testing.T) {
 		}
 	}
 	r.RemoveNode("missing") // no-op
+}
+
+func TestString(t *testing.T) {
+	r := NewRing(1)
+	r.AddNode("only")
+
+	got := r.String()
+	if !strings.HasPrefix(got, "Ring(nodes=1, vnodes=1, [only@") {
+		t.Fatalf("String() = %q", got)
+	}
 }
 
