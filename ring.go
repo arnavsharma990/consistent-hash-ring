@@ -87,7 +87,7 @@ func (r *Ring) rebuild() {
 	sort.Slice(r.ring, func(i, j int) bool {
 		return r.ring[i].hash < r.ring[j].hash
 	})
-	r.hashes = r.hashes[:0]
+	r.hashes = make([]uint64, 0, len(r.ring))
 	for _, v := range r.ring {
 		r.hashes = append(r.hashes, v.hash)
 	}
