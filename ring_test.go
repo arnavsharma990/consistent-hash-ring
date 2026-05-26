@@ -130,3 +130,16 @@ func TestString(t *testing.T) {
 	}
 }
 
+func TestAddNodeDuplicate(t *testing.T) {
+	r := NewRing(4)
+	r.AddNode("a")
+	r.AddNode("a")
+
+	if got := len(r.ring); got != 4 {
+		t.Fatalf("vnodes = %d after duplicate add, want 4", got)
+	}
+	if got := r.Len(); got != 1 {
+		t.Fatalf("Len() = %d, want 1", got)
+	}
+}
+
