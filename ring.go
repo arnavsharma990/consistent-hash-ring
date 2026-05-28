@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -87,8 +88,14 @@ func (r *Ring) RemoveNode(node string) {
 
 // rebuild sorts the ring and refreshes the cached hashes.
 func (r *Ring) rebuild() {
-	sort.Slice(r.ring, func(i, j int) bool {
-		return r.ring[i].hash < r.ring[j].hash
+	slices.SortFunc(r.ring, func(a, b vnode) int {
+		if a.hash < b.hash {
+			return -1
+		}
+		if a.hash > b.hash {
+			return 1
+		}
+		return 0
 	})
 	r.hashes = make([]uint64, 0, len(r.ring))
 	for _, v := range r.ring {
