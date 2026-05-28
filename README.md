@@ -23,3 +23,16 @@ rebalancing after a node change only moves the affected keys.
 lookups (`Get`, `GetN`, `Nodes`, `Len`, `String`) run under a read lock,
 while mutations (`AddNode`, `RemoveNode`) take the write lock.
 
+## Usage
+
+```go
+r := ring.NewRing(ring.DefaultReplicas)
+r.AddNode("cache-a")
+r.AddNode("cache-b")
+
+node, ok := r.Get("user:42")
+if !ok {
+	log.Fatal("empty ring")
+}
+log.Printf("key user:42 -> %s", node)
+```
