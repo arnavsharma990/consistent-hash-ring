@@ -155,3 +155,14 @@ func BenchmarkGet(b *testing.B) {
 	}
 }
 
+func TestGetSingleNode(t *testing.T) {
+	r := NewRing(3)
+	r.AddNode("solo")
+
+	for _, key := range []string{"a", "b", "c"} {
+		if got, ok := r.Get(key); !ok || got != "solo" {
+			t.Fatalf("Get(%q) = %q, %v; want solo, true", key, got, ok)
+		}
+	}
+}
+
