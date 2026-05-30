@@ -129,7 +129,7 @@ func (r *Ring) GetN(key string, n int) []string {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
-	if len(r.ring) == 0 {
+	if n <= 0 || len(r.ring) == 0 {
 		return nil
 	}
 
