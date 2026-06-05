@@ -166,3 +166,17 @@ func TestGetSingleNode(t *testing.T) {
 	}
 }
 
+func TestGetNBounds(t *testing.T) {
+	r := NewRing(3)
+	r.AddNode("a")
+
+	if got := r.GetN("k", 0); got != nil {
+		t.Fatalf("GetN(k, 0) = %v, want nil", got)
+	}
+	if got := r.GetN("k", -1); got != nil {
+		t.Fatalf("GetN(k, -1) = %v, want nil", got)
+	}
+	if got := r.GetN("k", 5); len(got) != 1 {
+		t.Fatalf("GetN(k, 5) = %v, want 1 node", got)
+	}
+}
