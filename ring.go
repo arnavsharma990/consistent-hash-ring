@@ -49,8 +49,19 @@ func NewRing(replicas int) *Ring {
 	}
 }
 
-// AddNode inserts a physical node, creating replicas virtual nodes for it.
+// AddNode inserts a physical node with a single weight of virtual nodes.
 func (r *Ring) AddNode(node string) {
+	r.AddWeightedNode(node, 1)
+}
+
+// AddWeightedNode inserts a physical node owning weight replicas of virtual
+// nodes, so heavier nodes receive a proportionally larger share of keys.
+// Non-positive weights are treated as 1. Adding an existing node is a no-op.
+func (r *Ring) AddWeightedNode(node string, weight int) {
+	if weight < 1 {
+		weight = 1
+	}
+
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -59,7 +70,7 @@ func (r *Ring) AddNode(node string) {
 	}
 	r.nodes[node] = struct{}{}
 
-	for i := 0; i < r.replicas; i++ {
+	for i := 0; i < r.replicas*weight; i++ {
 		key := fmt.Sprintf("%s#%d", node, i)
 		r.ring = append(r.ring, vnode{hash: hashKey(key), node: node})
 	}
@@ -169,6 +180,22 @@ func (r *Ring) Len() int {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return len(r.nodes)
+}
+
+// HasNode reports whether node is on the ring.
+func (r *Ring) HasNode(node string) bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	_, ok := r.nodes[node]
+	return ok
+}
+
+// Vnodes reports the number of virtual nodes currently on the ring.
+func (r *Ring) Vnodes() int {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return len(r.ring)
 }
 
 // String renders the ring as a sorted list of virtual node hashes.

@@ -1,6 +1,7 @@
 package ring
 
 import (
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -179,4 +180,64 @@ func TestGetNBounds(t *testing.T) {
 	if got := r.GetN("k", 5); len(got) != 1 {
 		t.Fatalf("GetN(k, 5) = %v, want 1 node", got)
 	}
+}
+
+func TestAddWeightedNode(t *testing.T) {
+	r := NewRing(10)
+	r.AddWeightedNode("heavy", 3)
+	r.AddNode("light")
+
+	if got := r.Vnodes(); got != 40 {
+		t.Fatalf("vnodes = %d, want 40", got)
+	}
+	if !r.HasNode("heavy") || r.HasNode("missing") {
+		t.Fatal("HasNode returned the wrong answer")
+	}
+
+	r.AddWeightedNode("heavy", 5) // already present: no-op
+	if got := r.Vnodes(); got != 40 {
+		t.Fatalf("vnodes after duplicate = %d, want 40", got)
+	}
+}
+
+func TestAddWeightedNodeFloorsWeight(t *testing.T) {
+	r := NewRing(5)
+	r.AddWeightedNode("node", 0)
+
+	if got := r.Vnodes(); got != 5 {
+		t.Fatalf("vnodes = %d, want 5", got)
+	}
+}
+
+func TestWeightedOwnership(t *testing.T) {
+	r := NewRing(50)
+	r.AddWeightedNode("heavy", 4)
+	r.AddNode("light")
+
+	const keys = 2000
+	heavy := 0
+	for i := 0; i < keys; i++ {
+		if node, ok := r.Get(fmt.Sprintf("key-%d", i)); ok && node == "heavy" {
+			heavy++
+		}
+	}
+	if heavy < keys*7/10 {
+		t.Fatalf("heavy node owns %d/%d keys, want >= 70%%", heavy, keys)
+	}
+}
+
+func FuzzRing(f *testing.F) {
+	f.Add("node-a", "node-b", "key")
+	f.Fuzz(func(t *testing.T, a, b, key string) {
+		r := NewRing(4)
+		r.AddNode(a)
+		r.AddNode(b)
+		r.Get(key)
+		r.GetN(key, 3)
+		r.RemoveNode(a)
+
+		if _, ok := r.Get(key); !ok && r.Len() > 0 {
+			t.Fatal("non-empty ring returned no node")
+		}
+	})
 }
