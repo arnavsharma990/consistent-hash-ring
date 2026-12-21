@@ -144,18 +144,6 @@ func TestAddNodeDuplicate(t *testing.T) {
 	}
 }
 
-func BenchmarkGet(b *testing.B) {
-	r := NewRing(100)
-	for _, node := range []string{"a", "b", "c", "d", "e"} {
-		r.AddNode(node)
-	}
-
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
-		r.Get("user:42")
-	}
-}
-
 func TestGetSingleNode(t *testing.T) {
 	r := NewRing(3)
 	r.AddNode("solo")

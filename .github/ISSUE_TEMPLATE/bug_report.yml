@@ -1,0 +1,48 @@
+name: Bug report
+description: Something is broken or behaves unexpectedly
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report! For routing or ring bugs, the topology details below make it reproducible.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Actual behaviour, including error messages or logs.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Code snippet, curl command or exact steps.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: topology
+    attributes:
+      label: Ring topology (if relevant)
+      placeholder: "nodes: a,b,c,d,e · replicas: 150 · hasher: sha256 · weights: 1,1,1,1,1"
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      placeholder: "v0.3.0 or commit hash"
+    validations:
+      required: true
+  - type: input
+    id: go-version
+    attributes:
+      label: Go version and OS
+      placeholder: "go1.23.4 linux/amd64"
+    validations:
+      required: true

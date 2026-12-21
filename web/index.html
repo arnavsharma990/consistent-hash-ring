@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RingScope · Consistent Hashing Dashboard</title>
+  <meta name="description" content="Interactive dashboard for the RingMesh consistent hashing cluster: ring topology, key routing, churn simulation and cache inspection.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="RingScope home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="34" height="34">
+            <defs>
+              <linearGradient id="brand-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#6ee7ff"/>
+                <stop offset="1" stop-color="#8b7bff"/>
+              </linearGradient>
+            </defs>
+            <circle cx="20" cy="20" r="14" fill="none" stroke="url(#brand-grad)" stroke-width="4" stroke-dasharray="18 6 10 6 8 6"/>
+            <circle cx="20" cy="20" r="3.5" fill="#6ee7ff"/>
+            <circle cx="20" cy="6" r="2.6" fill="#8b7bff"/>
+            <circle cx="32" cy="26" r="2.6" fill="#5ee2b0"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>RingScope</strong>
+          <small>consistent hashing studio</small>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Views">
+        <button class="nav-item is-active" data-view="overview">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h6v6H3zM11 3h6v4h-6zM11 9h6v8h-6zM3 11h6v6H3z"/></svg>
+          Overview
+        </button>
+        <button class="nav-item" data-view="topology">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="10" r="2.5"/><circle cx="15" cy="4" r="2.5"/><circle cx="15" cy="16" r="2.5"/><path d="M7 9l6-4M7 11l6 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          Topology
+        </button>
+        <button class="nav-item" data-view="router">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 10l4-5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="10" r="2"/></svg>
+          Router
+        </button>
+        <button class="nav-item" data-view="playground">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z"/></svg>
+          Playground
+        </button>
+        <button class="nav-item" data-view="cache">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="5" rx="7" ry="3"/><path d="M3 5v10c0 1.7 3.1 3 7 3s7-1.3 7-3V5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 10c0 1.7 3.1 3 7 3s7-1.3 7-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          Cache
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div id="conn-badge" class="conn conn--pending">
+          <span class="conn-dot" aria-hidden="true"></span>
+          <span id="conn-text">connecting…</span>
+        </div>
+        <div class="meta">
+          <span id="app-version">v0.3.0</span>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/arnavsharma990/consistent-hash-ring" target="_blank" rel="noreferrer">GitHub</a>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1 id="view-title">Overview</h1>
+          <p class="subtitle" id="view-subtitle">Ring health at a glance</p>
+        </div>
+        <div class="topbar-actions">
+          <span id="mode-badge" class="badge badge--demo">demo mode</span>
+          <button id="refresh-btn" class="btn btn--ghost" type="button" title="Refresh data">
+            <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 3a7 7 0 1 1-6.7 9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 5v5h5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            Refresh
+          </button>
+        </div>
+      </header>
+
+      <div class="views">
+        <!-- ============================= Overview ============================= -->
+        <section class="view is-active" id="view-overview">
+          <div class="cards">
+            <article class="card stat">
+              <span class="stat-label">Physical nodes</span>
+              <strong class="stat-value" id="stat-nodes">–</strong>
+              <span class="stat-sub" id="stat-nodes-sub">–</span>
+            </article>
+            <article class="card stat">
+              <span class="stat-label">Virtual nodes</span>
+              <strong class="stat-value" id="stat-vnodes">–</strong>
+              <span class="stat-sub" id="stat-vnodes-sub">–</span>
+            </article>
+            <article class="card stat">
+              <span class="stat-label">Balance score</span>
+              <strong class="stat-value" id="stat-balance">–</strong>
+              <span class="stat-sub" id="stat-balance-sub">arc distribution</span>
+            </article>
+            <article class="card stat">
+              <span class="stat-label">Cache hit rate</span>
+              <strong class="stat-value" id="stat-hitrate">–</strong>
+              <span class="stat-sub" id="stat-hitrate-sub">–</span>
+            </article>
+          </div>
+
+          <div class="grid-2">
+            <article class="card ring-card">
+              <header class="card-head">
+                <h2>Hash ring</h2>
+                <span class="hint" id="ring-hint">hover a point for details</span>
+              </header>
+              <div class="ring-wrap">
+                <canvas id="ring-canvas" width="560" height="560" aria-label="Hash ring visualization"></canvas>
+                <div id="ring-tooltip" class="tooltip" hidden></div>
+              </div>
+              <div id="ring-legend" class="legend"></div>
+            </article>
+
+            <div class="stack">
+              <article class="card">
+                <header class="card-head">
+                  <h2>Load distribution</h2>
+                  <span class="hint">share vs ideal</span>
+                </header>
+                <div id="distribution-list" class="dist"></div>
+              </article>
+              <article class="card">
+                <header class="card-head">
+                  <h2>Cluster health</h2>
+                  <span class="hint" id="health-hint"></span>
+                </header>
+                <div id="health-chips" class="chips"></div>
+                <div id="overview-mini" class="mini-stats"></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================= Topology ============================= -->
+        <section class="view" id="view-topology">
+          <div class="grid-2 grid-2--wide">
+            <article class="card">
+              <header class="card-head">
+                <h2>Nodes</h2>
+                <div class="card-actions">
+                  <button class="btn btn--ghost btn--sm" id="ring-export" type="button">Export</button>
+                  <label class="btn btn--ghost btn--sm">
+                    Import
+                    <input type="file" id="ring-import" accept="application/json,.json" hidden>
+                  </label>
+                </div>
+              </header>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Node</th><th>Zone</th><th>Weight</th><th>Status</th>
+                      <th class="right">Vnodes</th><th class="right">Items</th><th class="right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="nodes-tbody">
+                    <tr><td colspan="7" class="empty">No nodes yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <div class="stack">
+              <article class="card">
+                <header class="card-head"><h2>Add node</h2></header>
+                <form id="add-node-form" class="form">
+                  <label>Node ID
+                    <input id="node-id" required placeholder="cache-a" autocomplete="off">
+                  </label>
+                  <div class="form-row">
+                    <label>Zone
+                      <input id="node-zone" placeholder="zone-1" autocomplete="off">
+                    </label>
+                    <label>Weight
+                      <input id="node-weight" type="number" min="1" step="1" value="1">
+                    </label>
+                  </div>
+                  <button class="btn btn--primary" type="submit">Add to ring</button>
+                </form>
+              </article>
+
+              <article class="card">
+                <header class="card-head"><h2>Ring settings</h2></header>
+                <dl class="kv" id="ring-settings"></dl>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================= Router ============================= -->
+        <section class="view" id="view-router">
+          <div class="grid-2">
+            <article class="card">
+              <header class="card-head"><h2>Route a key</h2></header>
+              <form id="route-form" class="form form--inline">
+                <label class="grow">Key
+                  <input id="route-key" value="user:42" autocomplete="off" placeholder="user:42">
+                </label>
+                <label class="narrow">Replicas
+                  <input id="route-n" type="number" min="1" max="12" value="3">
+                </label>
+                <button class="btn btn--primary" type="submit">Route</button>
+              </form>
+              <div id="route-result" class="result">
+                <p class="empty">Route a key to see its primary and replicas.</p>
+              </div>
+            </article>
+
+            <article class="card ring-card">
+              <header class="card-head">
+                <h2>Position on the ring</h2>
+                <span class="hint" id="router-hint">route a key to highlight it</span>
+              </header>
+              <div class="ring-wrap ring-wrap--sm">
+                <canvas id="router-canvas" width="480" height="480" aria-label="Key position on the ring"></canvas>
+              </div>
+            </article>
+          </div>
+
+          <article class="card">
+            <header class="card-head"><h2>Recent lookups</h2></header>
+            <div id="route-history" class="history">
+              <p class="empty">No lookups yet.</p>
+            </div>
+          </article>
+        </section>
+
+        <!-- =========================== Playground =========================== -->
+        <section class="view" id="view-playground">
+          <article class="card">
+            <header class="card-head">
+              <h2>Churn simulator</h2>
+              <span class="hint">how many keys move when the ring changes?</span>
+            </header>
+            <form id="sim-form" class="form form--inline">
+              <label>Operation
+                <select id="sim-mode">
+                  <option value="add">Add node</option>
+                  <option value="remove">Remove node</option>
+                </select>
+              </label>
+              <label>Node
+                <input id="sim-node" value="cache-new" autocomplete="off">
+              </label>
+              <label class="narrow">Weight
+                <input id="sim-weight" type="number" min="1" value="1">
+              </label>
+              <label class="narrow">Keys
+                <input id="sim-keys" type="number" min="100" max="1000000" step="100" value="50000">
+              </label>
+              <button class="btn btn--primary" type="submit">Run simulation</button>
+            </form>
+          </article>
+
+          <div class="grid-2" id="sim-result" hidden>
+            <article class="card">
+              <header class="card-head"><h2>Before</h2><span class="hint" id="sim-before-label"></span></header>
+              <div class="ring-wrap ring-wrap--sm">
+                <canvas id="sim-before-canvas" width="400" height="400" aria-label="Ring before simulation"></canvas>
+              </div>
+              <div id="sim-before-dist" class="dist dist--compact"></div>
+            </article>
+            <article class="card">
+              <header class="card-head"><h2>After</h2><span class="hint" id="sim-after-label"></span></header>
+              <div class="ring-wrap ring-wrap--sm">
+                <canvas id="sim-after-canvas" width="400" height="400" aria-label="Ring after simulation"></canvas>
+              </div>
+              <div id="sim-after-dist" class="dist dist--compact"></div>
+            </article>
+          </div>
+
+          <article class="card" id="sim-report" hidden>
+            <header class="card-head"><h2>Churn report</h2><span class="hint">measured over sampled keys</span></header>
+            <div class="sim-stats">
+              <div class="sim-stat"><span>Keys moved</span><strong id="sim-movement">–</strong></div>
+              <div class="sim-stat"><span>Expected movement</span><strong id="sim-theoretical">–</strong></div>
+              <div class="sim-stat"><span>Moved / stayed</span><strong id="sim-moved">–</strong></div>
+              <div class="sim-stat"><span>Balance after</span><strong id="sim-balance">–</strong></div>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Node</th><th class="right">Lost</th><th class="right">Gained</th></tr></thead>
+                <tbody id="sim-table"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ============================== Cache ============================== -->
+        <section class="view" id="view-cache">
+          <div class="grid-2">
+            <article class="card">
+              <header class="card-head">
+                <h2>Cluster cache</h2>
+                <span class="hint">writes fan out, reads fail over</span>
+              </header>
+              <form id="cache-form" class="form">
+                <label>Key
+                  <input id="cache-key" value="user:42" autocomplete="off">
+                </label>
+                <label>Value
+                  <input id="cache-value" value="hello ring" autocomplete="off">
+                </label>
+                <div class="btn-row">
+                  <button class="btn btn--primary" type="submit" data-op="put">PUT</button>
+                  <button class="btn" type="button" data-op="get">GET</button>
+                  <button class="btn btn--danger" type="button" data-op="delete">DELETE</button>
+                </div>
+              </form>
+              <div id="cache-result" class="result">
+                <p class="empty">PUT, GET or DELETE a key through the cluster.</p>
+              </div>
+            </article>
+
+            <article class="card">
+              <header class="card-head">
+                <h2>Operation log</h2>
+                <button class="btn btn--ghost btn--sm" id="cache-log-clear" type="button">Clear</button>
+              </header>
+              <div id="cache-log" class="log">
+                <p class="empty">No operations yet.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
